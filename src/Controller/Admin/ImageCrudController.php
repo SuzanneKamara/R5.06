@@ -11,6 +11,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ImageField;
 use Symfony\Component\Validator\Constraints\Image as ImageConstraint;
 
+/** @extends AbstractCrudController<Image> */
 class ImageCrudController extends AbstractCrudController
 {
     public static function getEntityFqcn(): string

@@ -19,6 +19,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Validator\Constraints\Image as ImageConstraint;
 
+/** @extends AbstractCrudController<Wishlist> */
 class WishlistCrudController extends AbstractCrudController
 {
     public static function getEntityFqcn(): string
@@ -108,7 +109,7 @@ class WishlistCrudController extends AbstractCrudController
 
     public function persistEntity(EntityManagerInterface $entityManager, object $entityInstance): void
     {
-        if ($entityInstance instanceof Wishlist && null === $entityInstance->getDeletedBy()) {
+        if (null === $entityInstance->getDeletedBy()) {
             $entityInstance->setDeletedBy('');
         }
 
@@ -118,7 +119,7 @@ class WishlistCrudController extends AbstractCrudController
 
     public function updateEntity(EntityManagerInterface $entityManager, object $entityInstance): void
     {
-        if ($entityInstance instanceof Wishlist && null === $entityInstance->getDeletedBy()) {
+        if (null === $entityInstance->getDeletedBy()) {
             $entityInstance->setDeletedBy('');
         }
 

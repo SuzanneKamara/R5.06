@@ -29,8 +29,15 @@ class PendingFavoriteHandler
             $ids = [];
         }
 
-        $ids[] = $wishlistId;
-        $session->set(self::PENDING_FAVORITES_KEY, array_slice(array_values(array_unique($ids)), -20));
+        $validIds = [];
+        foreach ($ids as $id) {
+            if (is_int($id) && $id > 0) {
+                $validIds[] = $id;
+            }
+        }
+
+        $validIds[] = $wishlistId;
+        $session->set(self::PENDING_FAVORITES_KEY, array_slice(array_values(array_unique($validIds)), -20));
     }
 
     public function rememberReturnTo(SessionInterface $session, string $section, string $query, int $page): void
@@ -62,13 +69,19 @@ class PendingFavoriteHandler
         }
 
         $wishlists = $this->wishlistRepository->findPublicWishlistsByIds($ids);
-        $availableIds = array_map(static fn (Wishlist $wishlist): int => (int) $wishlist->getId(), $wishlists);
+        $availableIds = array_map(
+            static fn (Wishlist $wishlist): int => $wishlist->getId()
+                ?? throw new \LogicException('A persisted wishlist must have an ID.'),
+            $wishlists,
+        );
         $existingIds = $this->savedRepository->findWishlistIdsForUser($user, $wishlists);
         $existingIds = array_flip($existingIds);
         $added = 0;
 
         foreach ($wishlists as $wishlist) {
-            if (!isset($existingIds[$wishlist->getId()])) {
+            $wishlistId = $wishlist->getId()
+                ?? throw new \LogicException('A persisted wishlist must have an ID.');
+            if (!isset($existingIds[$wishlistId])) {
                 $this->entityManager->persist(
                     (new Saved())
                         ->setUser($user)

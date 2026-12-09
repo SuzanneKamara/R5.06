@@ -13,23 +13,22 @@ class AppAuthAuthenticator extends AbstractAuthenticator
 {
     public function supports(Request $request): ?bool
     {
-        // TODO: Implement supports() method.
+        return false;
     }
 
     public function authenticate(Request $request): Passport
     {
-        // TODO: Implement authenticate() method.
-        
+        throw new \LogicException('This authenticator is not enabled.');
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        // TODO: Implement onAuthenticationSuccess() method.
+        return null;
     }
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
-        // TODO: Implement onAuthenticationFailure() method.
+        return null;
     }
 
 //    public function start(Request $request, ?AuthenticationException $authException = null): Response

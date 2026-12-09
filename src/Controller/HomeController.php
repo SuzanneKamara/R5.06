@@ -111,9 +111,6 @@ class HomeController extends AbstractController
         #[CurrentUser] ?User $user = null,
     ): Response {
         $query = $request->query->get('q', '');
-        if (!is_string($query)) {
-            throw new BadRequestHttpException('Recherche invalide.');
-        }
         $query = trim($query);
         $query = mb_substr($query, 0, 100);
         $page = $this->getPage($request);
@@ -146,9 +143,6 @@ class HomeController extends AbstractController
         UserRepository $userRepository,
     ): JsonResponse {
         $query = $request->query->get('q', '');
-        if (!is_string($query)) {
-            throw new BadRequestHttpException('Recherche invalide.');
-        }
         $query = trim($query);
         if (mb_strlen($query) < 2) {
             return $this->json(['users' => [], 'wishlists' => []]);

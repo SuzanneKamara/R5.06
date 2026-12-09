@@ -32,6 +32,7 @@ class Wishlist
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $description = null;
 
+    /** @var list<string>|null */
     #[ORM\Column(nullable: true)]
     private ?array $tags = null;
 
@@ -44,6 +45,7 @@ class Wishlist
     #[ORM\Column(length: 255, options: ['default' => self::VISIBILITY_EVERYONE])]
     private string $visibility = self::VISIBILITY_EVERYONE;
     
+    /** @var list<string> */
     #[ORM\Column(type: Types::JSON)]
     private array $whoCanBuy = [self::PURCHASE_EVERYONE];
 
@@ -131,11 +133,13 @@ class Wishlist
         return $this;
     }
 
+    /** @return list<string>|null */
     public function getTags(): ?array
     {
         return $this->tags;
     }
 
+    /** @param list<string>|null $tags */
     public function setTags(?array $tags): static
     {
         $this->tags = $tags;
@@ -195,6 +199,7 @@ class Wishlist
         ];
     }
 
+    /** @param list<string> $whoCanBuy */
     public function setWhoCanBuy(array $whoCanBuy): static
     {
         $whoCanBuy = array_values(array_unique($whoCanBuy));
@@ -211,9 +216,10 @@ class Wishlist
         return $this;
     }
 
+    /** @return list<string> */
     public function getWhoCanBuy(): array
     {
-        return $this->whoCanBuy ??= [self::PURCHASE_EVERYONE];
+        return $this->whoCanBuy;
     }
 
     /**

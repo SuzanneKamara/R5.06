@@ -23,7 +23,7 @@ class ProductRepository extends ServiceEntityRepository
      */
     public function findForWishlist(Wishlist $wishlist): array
     {
-        return $this->createQueryBuilder('product')
+        $query = $this->createQueryBuilder('product')
             ->leftJoin('product.category', 'category')
             ->addSelect('category')
             ->leftJoin('product.image', 'image')
@@ -33,8 +33,12 @@ class ProductRepository extends ServiceEntityRepository
             ->setParameter('wishlist', $wishlist)
             ->orderBy('product.createdAt', 'ASC')
             ->addOrderBy('product.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Product> $products */
+        $products = $query->getResult();
+
+        return $products;
     }
 
     /**
@@ -42,7 +46,7 @@ class ProductRepository extends ServiceEntityRepository
      */
     public function searchAvailableForUser(User $user, string $term, int $limit = 8): array
     {
-        return $this->createQueryBuilder('product')
+        $query = $this->createQueryBuilder('product')
             ->addSelect('wishlist', 'category', 'image', 'owner')
             ->join('product.wishlist', 'wishlist')
             ->join('wishlist.user', 'owner')
@@ -59,8 +63,12 @@ class ProductRepository extends ServiceEntityRepository
             ->orderBy('product.name', 'ASC')
             ->addOrderBy('product.id', 'ASC')
             ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Product> $products */
+        $products = $query->getResult();
+
+        return $products;
     }
 
 //    /**

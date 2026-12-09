@@ -31,15 +31,19 @@ class SavedRepository extends ServiceEntityRepository
             ->andWhere('saved.user = :user');
         $wishlists = $entityManager->createQueryBuilder();
 
-        return $wishlists
+        $query = $wishlists
             ->select('wishlist')
             ->distinct()
             ->from(Wishlist::class, 'wishlist')
             ->andWhere('wishlist.deletedAt IS NULL')
             ->andWhere($wishlists->expr()->exists($savedWishlists->getDQL()))
             ->setParameter('user', $user)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Wishlist> $result */
+        $result = $query->getResult();
+
+        return $result;
     }
 
     /**
@@ -57,6 +61,7 @@ class SavedRepository extends ServiceEntityRepository
             return [];
         }
 
+        /** @var list<array{wishlistId: int|string}> $rows */
         $rows = $this->createQueryBuilder('saved')
             ->select('IDENTITY(saved.wishlist) AS wishlistId')
             ->andWhere('saved.user = :user')

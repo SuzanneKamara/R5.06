@@ -20,6 +20,7 @@ use App\Repository\WishlistRepository;
 use App\Form\ProductCreateFormType;
 use App\Entity\Image;
 use App\Entity\Product;
+use App\Entity\Saved;
 use App\Entity\Wishlist;
 use App\Security\PendingFavoriteHandler;
 use App\Security\ProductPurchaseHandler;
@@ -50,7 +51,7 @@ class WishlistController extends AbstractController
         }
 
         $isOwner = null !== $user && $wishlist->getUser()?->getId() === $user->getId();
-        $uriSigner = new UriSigner((string) $this->getParameter('kernel.secret'));
+        $uriSigner = $this->createUriSigner();
         $hasValidSignature = $uriSigner->checkRequest($request);
         $hasValidPurchaseLink = $hasValidSignature
             && '1' === $request->query->get('purchase')
@@ -117,7 +118,7 @@ class WishlistController extends AbstractController
             throw $this->createNotFoundException('Wishlist introuvable.');
         }
 
-        $uriSigner = new UriSigner((string) $this->getParameter('kernel.secret'));
+        $uriSigner = $this->createUriSigner();
         $hasValidShareLink = $uriSigner->checkRequest($request);
         $isOwner = $wishlist->getUser()?->getId() === $user->getId();
         if (
@@ -274,9 +275,9 @@ class WishlistController extends AbstractController
 
             return null === $user
                 ? $this->redirectToRoute('app_register')
-                : $this->redirectToUrl($this->createWishlistReturnUrl(
+                : $this->redirect($this->createWishlistReturnUrl(
                     $wishlist,
-                    new UriSigner((string) $this->getParameter('kernel.secret')),
+                    $this->createUriSigner(),
                     $hasShareLink,
                     $hasPurchaseLink,
                 ));
@@ -288,9 +289,9 @@ class WishlistController extends AbstractController
             $this->addFlash('success', 'Le produit est marqué comme acheté. Aucun paiement n’a été effectué.');
         }
 
-        return $this->redirectToUrl($this->createWishlistReturnUrl(
+        return $this->redirect($this->createWishlistReturnUrl(
             $wishlist,
-            new UriSigner((string) $this->getParameter('kernel.secret')),
+            $this->createUriSigner(),
             $hasShareLink,
             $hasPurchaseLink,
         ));
@@ -468,9 +469,6 @@ class WishlistController extends AbstractController
         ProductRepository $productRepository,
     ): JsonResponse {
         $term = $request->query->get('q', '');
-        if (!is_string($term)) {
-            throw new BadRequestHttpException('Recherche invalide.');
-        }
         $term = mb_substr(trim($term), 0, 100);
         if (mb_strlen($term) < 2) {
             return $this->json(['products' => []]);
@@ -523,17 +521,14 @@ class WishlistController extends AbstractController
         #[CurrentUser] ?User $user = null,
     ): Response {
         $section = $request->query->get('section', 'wishlists');
-        if (!is_string($section) || !in_array($section, ['wishlists', 'favorites', 'feed', 'search'], true)) {
+        if (!in_array($section, ['wishlists', 'favorites', 'feed', 'search'], true)) {
             throw new BadRequestHttpException('Section de profil invalide.');
         }
 
         $query = $request->query->get('q', '');
-        if (!is_string($query)) {
-            throw new BadRequestHttpException('Recherche invalide.');
-        }
         $query = mb_substr(trim($query), 0, 100);
         $pageValue = $request->query->get('page', '1');
-        $page = is_string($pageValue) ? filter_var($pageValue, FILTER_VALIDATE_INT) : false;
+        $page = filter_var($pageValue, FILTER_VALIDATE_INT);
         $page = false !== $page && $page > 0 ? min($page, 10000) : 1;
 
         $action = $request->request->get('action');
@@ -640,20 +635,24 @@ class WishlistController extends AbstractController
         }
 
         foreach ($products as $product) {
+            $productId = $product->getId();
+            if (null === $productId) {
+                throw new \LogicException('A persisted product must have an ID.');
+            }
+
             $copyUrl = $this->generateUrl(
                 'app_wishlist_product_copy',
                 [
                     'wishlistId' => $wishlist->getId(),
-                    'productId' => $product->getId(),
+                    'productId' => $productId,
                     ...$signedAccessParameters,
                 ],
                 UrlGeneratorInterface::ABSOLUTE_URL,
             );
-            $productCopyUrls[$product->getId()] = [] !== $signedAccessParameters
+            $productCopyUrls[$productId] = [] !== $signedAccessParameters
                 ? $uriSigner->sign($copyUrl)
                 : $copyUrl;
 
-            $productId = $product->getId();
             $productPurchaseUrl = $this->generateUrl(
                 'app_wishlist_product_buy',
                 [
@@ -703,7 +702,7 @@ class WishlistController extends AbstractController
             return null;
         }
 
-        $uriSigner = new UriSigner((string) $this->getParameter('kernel.secret'));
+        $uriSigner = $this->createUriSigner();
 
         return $uriSigner->sign($this->generateUrl(
             'app_wishlist_show',
@@ -718,7 +717,7 @@ class WishlistController extends AbstractController
             return null;
         }
 
-        $uriSigner = new UriSigner((string) $this->getParameter('kernel.secret'));
+        $uriSigner = $this->createUriSigner();
 
         return $uriSigner->sign($this->generateUrl(
             'app_wishlist_show',
@@ -727,12 +726,22 @@ class WishlistController extends AbstractController
         ));
     }
 
+    private function createUriSigner(): UriSigner
+    {
+        $secret = $this->getParameter('kernel.secret');
+        if (!is_string($secret)) {
+            throw new \LogicException('The kernel secret parameter must be a string.');
+        }
+
+        return new UriSigner($secret);
+    }
+
     /**
      * @return array{0: bool, 1: bool}
      */
     private function getSignedWishlistAccess(Request $request, Wishlist $wishlist): array
     {
-        $uriSigner = new UriSigner((string) $this->getParameter('kernel.secret'));
+        $uriSigner = $this->createUriSigner();
         $hasValidSignature = $uriSigner->checkRequest($request);
         $hasPurchaseLink = $hasValidSignature
             && '1' === $request->query->get('purchase')

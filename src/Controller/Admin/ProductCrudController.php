@@ -19,6 +19,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\TextareaField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use Symfony\Component\Validator\Constraints\Image as ImageConstraint;
 
+/** @extends AbstractCrudController<Product> */
 class ProductCrudController extends AbstractCrudController
 {
     public static function getEntityFqcn(): string

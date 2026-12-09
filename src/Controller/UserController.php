@@ -44,7 +44,7 @@ class UserController extends AbstractController
     ): Response
     {
         $activeSection = $request->query->get('section', 'wishlists');
-        if (!is_string($activeSection) || !in_array($activeSection, ['wishlists', 'favorites', 'subscriptions'], true)) {
+        if (!in_array($activeSection, ['wishlists', 'favorites', 'subscriptions'], true)) {
             throw new BadRequestHttpException('Section de profil invalide.');
         }
 
@@ -238,7 +238,7 @@ class UserController extends AbstractController
         #[CurrentUser] User $user
     ): Response {
         $section = $request->query->get('section', 'subscriptions');
-        if (!is_string($section) || 'subscriptions' !== $section) {
+        if ('subscriptions' !== $section) {
             throw new BadRequestHttpException('Section de profil invalide.');
         }
 

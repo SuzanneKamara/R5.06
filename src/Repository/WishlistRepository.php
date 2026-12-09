@@ -33,20 +33,23 @@ class WishlistRepository extends ServiceEntityRepository
 //        ;
 //    }
 
-   public function findOneById($id): Wishlist|null
+    public function findOneById(int $id): ?Wishlist
     {
-        return $this->createQueryBuilder('w')
+        $query = $this->createQueryBuilder('w')
             ->andWhere('w.id = :val')
             ->setParameter('val', $id)
-           ->getQuery()
-           ->getOneOrNullResult()
-       ;
-   }
+            ->getQuery();
+
+        /** @var Wishlist|null $wishlist */
+        $wishlist = $query->getOneOrNullResult();
+
+        return $wishlist;
+    }
 
     /**
      * @return list<Wishlist>
      */
-    public function findPublicFeedPage(int $offset, int $limit, string $seed, ?User $viewer = null): array
+    public function findPublicFeedPage(int $offset, int $limit, int $seed, ?User $viewer = null): array
     {
         $query = $this->createQueryBuilder('wishlist')
             ->addSelect('owner', 'cover')
@@ -75,13 +78,17 @@ class WishlistRepository extends ServiceEntityRepository
                 ->orderBy('followedPriority', 'ASC');
         }
 
-        return $query
+        $query = $query
             ->addSelect('MOD(wishlist.id * :seed, 2147483647) AS HIDDEN randomOrder')
             ->setParameter('seed', $seed)
             ->addOrderBy('randomOrder', 'ASC')
             ->addOrderBy('wishlist.id', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Wishlist> $wishlists */
+        $wishlists = $query->getResult();
+
+        return $wishlists;
     }
 
     /**
@@ -108,13 +115,17 @@ class WishlistRepository extends ServiceEntityRepository
                 ->setParameter('term', '%' . mb_strtolower($term) . '%');
         }
 
-        return $query
+        $query = $query
             ->orderBy('wishlist.name', 'ASC')
             ->addOrderBy('wishlist.id', 'ASC')
             ->setFirstResult($offset)
             ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Wishlist> $wishlists */
+        $wishlists = $query->getResult();
+
+        return $wishlists;
     }
 
     /**
@@ -122,7 +133,7 @@ class WishlistRepository extends ServiceEntityRepository
      */
     public function findPublicSearchMatches(string $term, int $limit): array
     {
-        return $this->createQueryBuilder('wishlist')
+        $query = $this->createQueryBuilder('wishlist')
             ->addSelect('owner')
             ->join('wishlist.user', 'owner')
             ->andWhere('wishlist.deletedAt IS NULL')
@@ -134,8 +145,12 @@ class WishlistRepository extends ServiceEntityRepository
             ->orderBy('wishlist.name', 'ASC')
             ->addOrderBy('wishlist.id', 'ASC')
             ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Wishlist> $wishlists */
+        $wishlists = $query->getResult();
+
+        return $wishlists;
     }
 
     /**
@@ -149,14 +164,18 @@ class WishlistRepository extends ServiceEntityRepository
             return [];
         }
 
-        return $this->createQueryBuilder('wishlist')
+        $query = $this->createQueryBuilder('wishlist')
             ->andWhere('wishlist.id IN (:ids)')
             ->andWhere('wishlist.deletedAt IS NULL')
             ->andWhere('wishlist.visibility = :visibility')
             ->setParameter('ids', $ids)
             ->setParameter('visibility', Wishlist::VISIBILITY_EVERYONE)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<Wishlist> $wishlists */
+        $wishlists = $query->getResult();
+
+        return $wishlists;
     }
 
     /**
@@ -178,7 +197,12 @@ class WishlistRepository extends ServiceEntityRepository
             $query->setMaxResults($limit);
         }
 
-        return $query->getQuery()->getResult();
+        $query = $query->getQuery();
+
+        /** @var list<Wishlist> $wishlists */
+        $wishlists = $query->getResult();
+
+        return $wishlists;
     }
 
     public function countPublicWishlistsForUser(User $user): int
@@ -211,7 +235,12 @@ class WishlistRepository extends ServiceEntityRepository
             $query->setMaxResults($limit);
         }
 
-        return $query->getQuery()->getResult();
+        $query = $query->getQuery();
+
+        /** @var list<Wishlist> $wishlists */
+        $wishlists = $query->getResult();
+
+        return $wishlists;
     }
 
     public function countWishlistsForUser(User $user): int

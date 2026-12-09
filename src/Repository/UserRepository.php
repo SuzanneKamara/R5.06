@@ -46,7 +46,7 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->andWhere('publicWishlist.deletedAt IS NULL')
             ->andWhere('publicWishlist.visibility = :visibility');
 
-        return $this->createQueryBuilder('u')
+        $query = $this->createQueryBuilder('u')
             ->andWhere('u.desactivatedAt IS NULL')
             ->andWhere('LOWER(u.email) LIKE :term')
             ->andWhere($this->getEntityManager()->createQueryBuilder()->expr()->exists($publicWishlists->getDQL()))
@@ -54,18 +54,26 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
             ->setParameter('term', '%' . mb_strtolower($term) . '%')
             ->orderBy('u.email', 'ASC')
             ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<User> $users */
+        $users = $query->getResult();
+
+        return $users;
     }
 
     public function findActivePublicProfileById(int $id): ?User
     {
-        return $this->createQueryBuilder('u')
+        $query = $this->createQueryBuilder('u')
             ->andWhere('u.id = :id')
             ->andWhere('u.desactivatedAt IS NULL')
             ->setParameter('id', $id)
-            ->getQuery()
-            ->getOneOrNullResult();
+            ->getQuery();
+
+        /** @var User|null $user */
+        $user = $query->getOneOrNullResult();
+
+        return $user;
     }
 
 //    /**

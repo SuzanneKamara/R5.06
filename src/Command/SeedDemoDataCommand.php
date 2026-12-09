@@ -107,7 +107,11 @@ class SeedDemoDataCommand extends Command
                 }
 
                 foreach (['Lecture & cocooning', 'Escapade en Italie', 'Cuisine maison'] as $name) {
-                    $favoritesCreated += (int) $this->createFavorite($profile, $sampleWishlists[$name]);
+                    $wishlist = $sampleWishlists[$name] ?? throw new \LogicException(sprintf(
+                        'Sample wishlist "%s" was not created.',
+                        $name,
+                    ));
+                    $favoritesCreated += (int) $this->createFavorite($profile, $wishlist);
                 }
 
                 $themes = self::getWishlistThemes();

@@ -31,15 +31,19 @@ class FollowedRepository extends ServiceEntityRepository
             ->andWhere('relationship.follower = :follower');
         $users = $entityManager->createQueryBuilder();
 
-        return $users
+        $query = $users
             ->select('followed')
             ->distinct()
             ->from(User::class, 'followed')
             ->andWhere($users->expr()->exists($relationships->getDQL()))
             ->setParameter('follower', $follower)
             ->orderBy('followed.email', 'ASC')
-            ->getQuery()
-            ->getResult();
+            ->getQuery();
+
+        /** @var list<User> $result */
+        $result = $query->getResult();
+
+        return $result;
     }
 
     public function areMutualFollowers(User $first, User $second): bool
@@ -67,6 +71,7 @@ class FollowedRepository extends ServiceEntityRepository
             return [];
         }
 
+        /** @var list<array{followedId: int|string}> $rows */
         $rows = $this->createQueryBuilder('relationship')
             ->select('IDENTITY(relationship.followed) AS followedId')
             ->andWhere('relationship.follower = :follower')
