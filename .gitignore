@@ -8,4 +8,5 @@
 /public/uploads/profiles/
 /var/
 /vendor/
+/replacements.txt
 ###< symfony/framework-bundle ###
