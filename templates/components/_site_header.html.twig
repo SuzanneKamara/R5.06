@@ -1,0 +1,35 @@
+<header class="profile-nav">
+    <a class="brand" href="{{ path('app_loggedIn') }}" aria-label="Wishlist Maker">
+        <img src="{{ asset('logo-wishlist-maker.svg') }}" alt="">
+    </a>
+    <div class="site-search-wrap">
+        <form class="search" role="search" action="{{ path('app_search') }}" method="get" data-site-search data-suggestions-url="{{ path('app_search_suggestions') }}">
+            <img src="{{ asset('images/profile/search.svg') }}" alt="">
+            <input
+                type="search"
+                name="q"
+                value="{{ app.request.query.get('q', '') }}"
+                placeholder="chercher un utilisateur, une wishlist, ..."
+                aria-label="Rechercher un utilisateur ou une wishlist"
+                aria-controls="site-search-suggestions"
+                aria-expanded="false"
+                autocomplete="off"
+            >
+        </form>
+        <div class="search-suggestions" id="site-search-suggestions" role="region" aria-label="Suggestions de recherche" aria-live="polite" hidden data-search-suggestions>
+            <p class="search-suggestions-status" role="status" data-search-status hidden></p>
+            <div data-search-results></div>
+        </div>
+    </div>
+    <div class="nav-actions">
+        {% if app.user %}
+            <a class="avatar avatar-small" href="{{ path('app_userme') }}">
+                <img src="{{ asset(app.user.avatar ?? 'images/profile/avatar.png') }}" alt="Mon compte">
+            </a>
+            <a class="button button-pink" href="{{ path('app_wishlist_new') }}"><strong>+</strong> Créer une liste</a>
+        {% else %}
+            <a class="button button-login" href="{{ path('app_login') }}">Se connecter</a>
+            <a class="button button-pink button-register" href="{{ path('app_register') }}">S’inscrire</a>
+        {% endif %}
+    </div>
+</header>

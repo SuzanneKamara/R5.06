@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Feed | Wishlist Maker{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feed.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="profile-page">
+        {% include 'components/_site_header.html.twig' %}
+
+        <main class="feed-content">
+            {% for message in app.flashes('success') %}
+                <p class="profile-notice" role="status">{{ message }}</p>
+            {% endfor %}
+            {% for message in app.flashes('danger') %}
+                <p class="profile-notice feed-notice-error" role="alert">{{ message }}</p>
+            {% endfor %}
+
+            <div class="feed-heading">
+                <h1>Feed</h1>
+                <a class="feed-refresh" href="{{ path('app_loggedIn', {refresh: 1}) }}">Découvrir d’autres wishlists ↻</a>
+            </div>
+
+            <section class="feed-grid" aria-label="Wishlists publiques">
+                {% for wishlist in wishlists %}
+                    {% include 'components/_wishlist_card.html.twig' with {
+                        wishlist: wishlist,
+                        favoriteWishlistIds: favoriteWishlistIds,
+                        followedWishlistIds: followedWishlistIds,
+                        returnSection: 'feed',
+                        query: '',
+                        page: page,
+                        index: loop.index0
+                    } only %}
+                {% else %}
+                    <div class="feed-empty">
+                        <h2>Le fil se prépare</h2>
+                        <p>Les wishlists publiques apparaîtront ici dès qu’elles seront disponibles.</p>
+                    </div>
+                {% endfor %}
+            </section>
+
+            {% if hasPreviousPage or hasNextPage %}
+                <nav class="feed-pagination" aria-label="Pagination du fil">
+                    {% if hasPreviousPage %}
+                        <a href="{{ path('app_loggedIn', {page: page - 1}) }}">← Précédent</a>
+                    {% endif %}
+                    <span>Page {{ page }}</span>
+                    {% if hasNextPage %}
+                        <a href="{{ path('app_loggedIn', {page: page + 1}) }}">Suivant →</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </main>
+
+        <footer class="profile-footer feed-footer">
+            <strong>Wishlist Maker</strong>
+            <span>Les petites attentions commencent par une envie.</span>
+            <span>Un espace pour rêver, une liste pour partager.</span>
+        </footer>
+    </div>
+{% endblock %}

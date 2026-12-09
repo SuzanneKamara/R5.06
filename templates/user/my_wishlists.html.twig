@@ -1,0 +1,42 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes wishlists | Wishlist Maker{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feed.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="profile-page">
+        {% include 'components/_site_header.html.twig' %}
+
+        <main class="feed-content">
+            <div class="feed-heading">
+                <h1>Mes wishlists</h1>
+                <a class="feed-refresh" href="{{ path('app_userme', {section: 'wishlists'}) }}">← Retour à mon profil</a>
+            </div>
+
+            <section class="feed-grid" aria-label="Toutes mes wishlists">
+                {% for wishlist in wishlists %}
+                    {% include 'components/_wishlist_preview_card.html.twig' with {
+                        wishlist: wishlist,
+                        index: loop.index0
+                    } only %}
+                {% else %}
+                    <div class="feed-empty">
+                        <h2>Aucune wishlist</h2>
+                        <p>Créez votre première liste pour commencer à partager vos envies.</p>
+                        <a href="{{ path('app_wishlist_new') }}">Créer une wishlist</a>
+                    </div>
+                {% endfor %}
+            </section>
+        </main>
+
+        <footer class="profile-footer feed-footer">
+            <strong>Wishlist Maker</strong>
+            <span>Les petites attentions commencent par une envie.</span>
+            <span>Un espace pour rêver, une liste pour partager.</span>
+        </footer>
+    </div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% set displayName = profileUser.userIdentifier|split('@')|first %}
+
+{% block title %}Wishlists de {{ displayName }} | Wishlist Maker{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feed.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="profile-page">
+        {% include 'components/_site_header.html.twig' %}
+
+        <main class="feed-content">
+            <div class="feed-heading">
+                <h1>Wishlists publiques de {{ displayName }}</h1>
+                <a class="feed-refresh" href="{{ path('app_user_public', {id: profileUser.id}) }}">← Retour au profil</a>
+            </div>
+
+            <section class="feed-grid" aria-label="Wishlists publiques de {{ displayName }}">
+                {% for wishlist in wishlists %}
+                    {% include 'components/_wishlist_preview_card.html.twig' with {
+                        wishlist: wishlist,
+                        index: loop.index0
+                    } only %}
+                {% else %}
+                    <div class="feed-empty">
+                        <h2>Aucune wishlist publique</h2>
+                        <p>Les wishlists que {{ displayName }} choisit de partager apparaîtront ici.</p>
+                    </div>
+                {% endfor %}
+            </section>
+        </main>
+
+        <footer class="profile-footer feed-footer">
+            <strong>Wishlist Maker</strong>
+            <span>Les petites attentions commencent par une envie.</span>
+            <span>Un espace pour rêver, une liste pour partager.</span>
+        </footer>
+    </div>
+{% endblock %}

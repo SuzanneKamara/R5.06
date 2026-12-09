@@ -1,0 +1,356 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ wishlist.name }} | Wishlist Maker{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feed.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/wishlist-detail.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('scripts/wishlist-detail.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+    <div class="profile-page">
+        {% include 'components/_site_header.html.twig' %}
+
+        <main class="wishlist-detail">
+            {% for message in app.flashes('success') %}
+                <p class="profile-notice" role="status">{{ message }}</p>
+            {% endfor %}
+            {% for message in app.flashes('info') %}
+                <p class="profile-notice" role="status">{{ message }}</p>
+            {% endfor %}
+
+            <div class="wishlist-detail-banner">
+                {% if wishlist.image %}
+                    <img src="{{ asset('uploads/' ~ wishlist.image.file) }}" alt="Image de {{ wishlist.name }}">
+                {% else %}
+                    <img src="{{ asset('images/profile/cover-wishlist.png') }}" alt="">
+                {% endif %}
+            </div>
+
+            <div class="wishlist-detail-back-row">
+                {% if isOwner %}
+                    <a class="wishlist-back" href="{{ path('app_userme', {section: 'wishlists'}) }}">
+                        <span aria-hidden="true">↖</span> Retour
+                    </a>
+                {% elseif app.user %}
+                    <a class="wishlist-back" href="{{ path('app_userme', {section: 'favorites'}) }}">
+                        <span aria-hidden="true">↖</span> Retour
+                    </a>
+                {% else %}
+                    <a class="wishlist-back" href="{{ path('app_login') }}">
+                        <span aria-hidden="true">↖</span> Connexion
+                    </a>
+                {% endif %}
+            </div>
+
+            <div class="wishlist-detail-toolbar">
+                <h1>
+                    {{ wishlist.name }}
+                    <span class="wishlist-product-count">{{ '%02d'|format(products|length) }}</span>
+                </h1>
+                {% if isOwner and app.user %}
+                    <button class="wishlist-detail-add" type="button" data-product-modal-open aria-haspopup="dialog" aria-controls="product-create-modal">
+                        <span aria-hidden="true">+</span> Ajouter des produits
+                    </button>
+                {% endif %}
+            </div>
+
+            {% if shareUrl %}
+                <div class="wishlist-share-link">
+                    <label for="wishlist-share-url">Lien de partage</label>
+                    <input id="wishlist-share-url" type="url" value="{{ shareUrl }}" readonly aria-label="Lien sécurisé de partage">
+                </div>
+            {% endif %}
+            {% if purchaseUrl %}
+                <div class="wishlist-share-link">
+                    <label for="wishlist-purchase-url">Lien d’accès et d’achat</label>
+                    <input id="wishlist-purchase-url" type="url" value="{{ purchaseUrl }}" readonly aria-label="Lien sécurisé d’accès et d’achat">
+                    <p>Les personnes qui possèdent ce lien doivent créer un compte pour déclarer un achat.</p>
+                </div>
+            {% endif %}
+
+            {% if products is not empty %}
+                <div class="wishlist-product-grid">
+                    {% for product in products %}
+                        <article class="wishlist-product-card{% if isOwner %} wishlist-product-card-owner{% endif %}">
+                            <div class="wishlist-product-media{% if product.image %}{% if isOwner or product.broughtAt %} wishlist-product-media-dimmed{% elseif canPurchase %} wishlist-product-media-hover{% endif %}{% endif %}">
+                                {% if product.image %}
+                                    <img src="{{ asset('uploads/' ~ product.image.file) }}" alt="Image de {{ product.name }}">
+                                {% else %}
+                                    {% set placeholderVariant = (loop.index0 % 3) + 1 %}
+                                    <div class="wishlist-product-placeholder wishlist-product-placeholder-{{ placeholderVariant }}">
+                                        <img src="{{ asset('images/profile/present.svg') }}" alt="">
+                                    </div>
+                                {% endif %}
+
+                                {% if product.receivedAt %}
+                                    <span class="wishlist-product-status">Possédé</span>
+                                {% elseif product.broughtAt and not isOwner %}
+                                    <span class="wishlist-product-status">Acheté</span>
+                                {% elseif not product.broughtAt and (isOwner or canPurchase) %}
+                                    <form
+                                        class="wishlist-product-state-form wishlist-product-state-form-hover{% if isOwner %} wishlist-product-state-form-owner{% endif %}"
+                                        method="post"
+                                        action="{{ productPurchaseUrls[product.id] }}"
+                                        data-purchase-confirm-form
+                                        data-product-name="{{ product.name }}"
+                                    >
+                                        <input type="hidden" name="_token" value="{{ csrf_token('buy_product_' ~ product.id) }}">
+                                        <button class="wishlist-product-state-action" type="submit">Acheter le produits ?</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+
+                            {% if isOwner and product.broughtAt and not product.receivedAt %}
+                                <form class="wishlist-product-state-form wishlist-product-state-form-receive" method="post" action="{{ productReceiveUrls[product.id] }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('receive_product_' ~ product.id) }}">
+                                    <button class="wishlist-product-state-action" type="submit">confirmer la reception</button>
+                                </form>
+                            {% endif %}
+
+                            {% if app.user %}
+                                <button
+                                    class="wishlist-product-save"
+                                    type="button"
+                                    aria-label="Ajouter {{ product.name }} à une de mes wishlists"
+                                    data-product-save-open
+                                    data-product-id="{{ product.id }}"
+                                    data-product-action="{{ productCopyUrls[product.id] }}"
+                                    data-product-token="{{ csrf_token('copy_product_' ~ product.id) }}"
+                                >+</button>
+                            {% else %}
+                                <a class="wishlist-product-save" href="{{ path('app_login') }}" aria-label="Connectez-vous pour ajouter {{ product.name }} à une wishlist">+</a>
+                            {% endif %}
+
+                            {% if isOwner %}
+                                <form class="wishlist-product-owner-delete" method="post" action="{{ productDeleteUrls[product.id] }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete_product_' ~ product.id) }}">
+                                    <button class="wishlist-product-delete" type="submit" aria-label="Supprimer {{ product.name }} de la wishlist">
+                                        <img src="{{ asset('images/wishlist/product-trash.svg') }}" alt="">
+                                    </button>
+                                </form>
+                            {% endif %}
+
+                            <div class="wishlist-product-meta{% if not product.color and not product.size %} wishlist-product-meta-no-attributes{% endif %}">
+                                {% if product.color or product.size %}
+                                    <div class="wishlist-product-attributes">
+                                        {% if product.color %}
+                                            <span>couleur: <strong>{{ product.color }}</strong></span>
+                                        {% endif %}
+                                        {% if product.size %}
+                                            <span class="wishlist-product-size">taille: <strong>{{ product.size }}</strong></span>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                                {% if product.category %}
+                                    <span class="wishlist-product-category">{{ product.category.name }}</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="wishlist-product-body">
+                                <h2>{{ product.name }}</h2>
+                                {% if product.brand %}
+                                    <p class="wishlist-product-brand">{{ product.brand }}</p>
+                                {% endif %}
+                                {% if product.description %}
+                                    <p class="wishlist-product-description">{{ product.description }}</p>
+                                {% endif %}
+                                {% if product.price is not null %}
+                                    <p class="wishlist-product-price">{{ product.price|number_format(2, ',', ' ') }} €</p>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <section class="wishlist-product-empty">
+                    <h2>Cette wishlist ne contient pas encore de produits.</h2>
+                    {% if isOwner %}
+                        <p>Les produits de cette liste apparaîtront ici.</p>
+                    {% endif %}
+                </section>
+            {% endif %}
+
+            <footer class="profile-footer wishlist-detail-footer">
+                <strong>Wishlist Maker</strong>
+                <span>Les petites attentions commencent par une envie.</span>
+                <span>Un espace pour rêver, une liste pour partager.</span>
+            </footer>
+        </main>
+    </div>
+
+    {% if isOwner and app.user %}
+        <dialog
+            class="product-create-modal"
+            id="product-create-modal"
+            aria-labelledby="product-create-title"
+            data-open-on-load="{{ showProductModal ? 'true' : 'false' }}"
+        >
+            <div class="product-create-content">
+                <header class="product-modal-header">
+                    <h2 id="product-create-title">Ajouter un produit</h2>
+                    <button class="product-modal-close" type="button" data-product-modal-close>Fermer ×</button>
+                </header>
+
+                {{ form_start(productForm, {
+                    action: productCreateUrl,
+                    attr: {
+                        class: 'product-create-form',
+                        id: 'product-create-form',
+                        enctype: 'multipart/form-data'
+                    }
+                }) }}
+                    {{ form_errors(productForm) }}
+                    {{ form_widget(productForm.sourceProductId) }}
+                    <div class="product-create-top">
+                        <div class="product-upload-zone" data-product-upload-zone>
+                            {{ form_widget(productForm.image, {attr: {class: 'product-upload-input'}}) }}
+                            <img class="product-upload-icon" src="{{ asset('images/wishlist/upload.svg') }}" alt="" data-product-upload-icon>
+                            <img class="product-upload-preview" src="" alt="Aperçu de l’image du produit" hidden data-product-image-preview>
+                            <span class="product-upload-prompt">Glisser votre image ou parcourir</span>
+                            <label class="product-upload-browse" for="{{ productForm.image.vars.id }}">Parcourir les fichiers</label>
+                            {{ form_errors(productForm.image) }}
+                        </div>
+
+                        <div class="product-create-controls">
+                            <div class="product-search">
+                                <img src="{{ asset('images/profile/search.svg') }}" alt="">
+                                <label class="visually-hidden" for="product-search-input">Chercher un produit existant</label>
+                                <input
+                                    id="product-search-input"
+                                    type="search"
+                                    placeholder="chercher un produit"
+                                    autocomplete="off"
+                                    aria-controls="product-search-results"
+                                    aria-expanded="false"
+                                    data-product-search
+                                    data-suggestions-url="{{ productSuggestionsUrl }}"
+                                >
+                                <div class="product-search-results" id="product-search-results" role="listbox" hidden data-product-search-results></div>
+                                <p class="product-search-status" aria-live="polite" data-product-search-status></p>
+                            </div>
+                            <div class="product-category-field wishlist-dropdown" data-product-category-dropdown>
+                                <button
+                                    class="wishlist-dropdown-trigger product-category-trigger"
+                                    type="button"
+                                    aria-expanded="false"
+                                    aria-controls="product-category-menu"
+                                    data-dropdown-toggle
+                                >
+                                    <span data-dropdown-value>Catégorie *</span>
+                                    <img src="{{ asset('images/wishlist/dropdown-visibility.svg') }}" alt="">
+                                </button>
+                                <div
+                                    class="wishlist-dropdown-menu product-category-menu"
+                                    id="product-category-menu"
+                                    role="radiogroup"
+                                    aria-label="Catégorie du produit"
+                                    aria-required="true"
+                                    data-dropdown-menu
+                                    hidden
+                                >
+                                    {% for categoryChoice in productForm.category %}
+                                        <div class="wishlist-dropdown-option">
+                                            {{ form_widget(categoryChoice, {attr: {'data-product-category-radio': ''}}) }}
+                                            {{ form_label(categoryChoice) }}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                                {{ form_errors(productForm.category) }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="product-form-card">
+                        <div class="product-form-fields">
+                            <div class="product-modal-field">
+                                {{ form_widget(productForm.name, {attr: {class: 'product-field-input'}}) }}
+                                {{ form_errors(productForm.name) }}
+                            </div>
+                            <div class="product-modal-field">
+                                {{ form_widget(productForm.brand, {attr: {class: 'product-field-input'}}) }}
+                                {{ form_errors(productForm.brand) }}
+                            </div>
+                            <div class="product-modal-field">
+                                {{ form_widget(productForm.link, {attr: {class: 'product-field-input'}}) }}
+                                {{ form_errors(productForm.link) }}
+                            </div>
+                            <div class="product-modal-field">
+                                {{ form_widget(productForm.color, {attr: {class: 'product-field-input'}}) }}
+                                {{ form_errors(productForm.color) }}
+                            </div>
+                            <div class="product-modal-field">
+                                {{ form_widget(productForm.size, {attr: {class: 'product-field-input'}}) }}
+                                {{ form_errors(productForm.size) }}
+                            </div>
+                            <div class="product-modal-field product-description-field">
+                                {{ form_widget(productForm.description, {attr: {class: 'product-field-input'}}) }}
+                                {{ form_errors(productForm.description) }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="product-create-submit" type="submit">Créer</button>
+                {{ form_end(productForm) }}
+            </div>
+        </dialog>
+    {% endif %}
+
+    {% if app.user %}
+        <dialog class="wishlist-picker-modal" id="wishlist-picker-modal" aria-labelledby="wishlist-picker-title">
+            <div class="wishlist-picker-content">
+                <header class="wishlist-picker-header">
+                    <h2 id="wishlist-picker-title">Ajouter à une liste</h2>
+                    <button class="wishlist-picker-close" type="button" data-wishlist-picker-close>Fermer ×</button>
+                </header>
+                <div class="wishlist-picker-list">
+                    {% for targetWishlist in targetWishlists %}
+                        {% set visibilityIcon = targetWishlist.visibility == 'everyone'
+                            ? 'visibility-everyone.svg'
+                            : (targetWishlist.visibility == 'link' ? 'visibility-link.svg' : 'visibility-private.svg') %}
+                        <form class="wishlist-picker-row" method="post" action="#" data-product-copy-form>
+                            <input type="hidden" name="targetWishlistId" value="{{ targetWishlist.id }}">
+                            <input type="hidden" name="sourceProductId" value="" data-product-copy-id>
+                            <input type="hidden" name="_token" value="" data-product-copy-token>
+                            <div class="wishlist-picker-image">
+                                {% if targetWishlist.image %}
+                                    <img src="{{ asset('uploads/' ~ targetWishlist.image.file) }}" alt="">
+                                {% else %}
+                                    <img src="{{ asset('images/profile/avatar.png') }}" alt="">
+                                {% endif %}
+                            </div>
+                            <div class="wishlist-picker-name">
+                                <img src="{{ asset('images/wishlist/' ~ visibilityIcon) }}" alt="">
+                                <span>{{ targetWishlist.name }}</span>
+                            </div>
+                            <button class="wishlist-picker-add" type="submit">Ajouter</button>
+                        </form>
+                    {% else %}
+                        <p class="wishlist-picker-empty">Vous n’avez pas encore créé de wishlist.</p>
+                    {% endfor %}
+                </div>
+                <a class="wishlist-picker-create" href="{{ path('app_userme', {section: 'wishlists', createWishlist: '1'}) }}">
+                    <span aria-hidden="true">+</span> Ajouter une wishlist
+                </a>
+            </div>
+        </dialog>
+    {% endif %}
+
+    <dialog class="product-purchase-modal" id="product-purchase-modal" aria-labelledby="product-purchase-title">
+        <form class="product-purchase-content" method="post" action="#" id="product-purchase-form">
+            <h2 id="product-purchase-title">Confirmer l’achat ?</h2>
+            <p data-purchase-product-name></p>
+            <p>Cette action ne réalise aucune transaction bancaire. Elle indique simplement que vous avez acheté ce produit.</p>
+            <input type="hidden" name="_token" value="" data-purchase-token>
+            <div class="product-purchase-actions">
+                <button class="product-purchase-cancel" type="button" data-purchase-modal-close>Annuler</button>
+                <button class="product-purchase-confirm" type="submit">Confirmer</button>
+            </div>
+        </form>
+    </dialog>
+{% endblock %}

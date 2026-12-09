@@ -1,0 +1,41 @@
+{% set isFavorite = wishlist.id in favoriteWishlistIds %}
+{% set placeholderVariant = (index % 3) + 1 %}
+<article class="wishlist-card feed-card">
+    <a class="wishlist-card-link" href="{{ path('app_wishlist_show', {id: wishlist.id}) }}" aria-label="Voir la wishlist {{ wishlist.name }}">
+        <div class="wishlist-cover {{ not wishlist.image ? 'wishlist-cover-pastel feed-placeholder feed-placeholder-' ~ placeholderVariant : '' }}">
+            {% if wishlist.image %}
+                <img src="{{ asset('uploads/' ~ wishlist.image.file) }}" alt="Image de {{ wishlist.name }}" loading="lazy" decoding="async">
+            {% else %}
+                <img class="wishlist-present" src="{{ asset('images/profile/present.svg') }}" alt="">
+            {% endif %}
+        </div>
+        <div class="wishlist-body feed-card-body">
+            <h3>{{ wishlist.name }}</h3>
+            {% if wishlist.tags %}
+                <p class="tags">{% for tag in wishlist.tags %}#{{ tag }} {% endfor %}</p>
+            {% endif %}
+            {% if wishlist.description %}
+                <p class="description">{{ wishlist.description }}</p>
+            {% endif %}
+            <div class="card-link">Découvrir la wishlist <span aria-hidden="true">↗</span></div>
+        </div>
+    </a>
+    <a class="feed-card-author" href="{{ path('app_user_public', {id: wishlist.user.id}) }}" aria-label="Voir le profil de {{ wishlist.user.userIdentifier|split('@')|first }}">
+        <img src="{{ asset(wishlist.user.avatar ?? 'images/profile/avatar.png') }}" alt="" loading="lazy" decoding="async">
+    </a>
+    {% if wishlist.id in followedWishlistIds|default([]) %}
+        <span class="feed-following-label">Abonnement</span>
+    {% endif %}
+    <form class="favorite-form" action="{{ path('app_wishlist_toggle_favorite', {id: wishlist.id, section: returnSection, q: returnSection == 'search' ? query : null, page: page}) }}" method="post">
+        <input type="hidden" name="action" value="{{ isFavorite ? 'remove' : 'save' }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('toggle_favorite_' ~ wishlist.id) }}">
+        <button
+            class="favorite {{ isFavorite ? 'favorite-saved' : '' }}"
+            type="submit"
+            aria-label="{{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}"
+            aria-pressed="{{ isFavorite ? 'true' : 'false' }}"
+        >
+            <img src="{{ asset(isFavorite ? 'images/profile/like-filled.svg' : 'images/profile/like.svg') }}" alt="">
+        </button>
+    </form>
+</article>

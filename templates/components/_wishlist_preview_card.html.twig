@@ -1,0 +1,22 @@
+{% set placeholderVariant = (index % 3) + 1 %}
+<article class="wishlist-card feed-card">
+    <a class="wishlist-card-link" href="{{ path('app_wishlist_show', {id: wishlist.id}) }}" aria-label="Voir la wishlist {{ wishlist.name }}">
+        <div class="wishlist-cover {{ not wishlist.image ? 'wishlist-cover-pastel feed-placeholder feed-placeholder-' ~ placeholderVariant : '' }}">
+            {% if wishlist.image %}
+                <img src="{{ asset('uploads/' ~ wishlist.image.file) }}" alt="Image de {{ wishlist.name }}" loading="lazy" decoding="async">
+            {% else %}
+                <img class="wishlist-present" src="{{ asset('images/profile/present.svg') }}" alt="">
+            {% endif %}
+        </div>
+        <div class="wishlist-body feed-card-body">
+            <h3>{{ wishlist.name }}</h3>
+            {% if wishlist.tags %}
+                <p class="tags">{% for tag in wishlist.tags %}#{{ tag }} {% endfor %}</p>
+            {% endif %}
+            {% if wishlist.description %}
+                <p class="description">{{ wishlist.description }}</p>
+            {% endif %}
+            <div class="card-link">Découvrir la wishlist <span aria-hidden="true">↗</span></div>
+        </div>
+    </a>
+</article>

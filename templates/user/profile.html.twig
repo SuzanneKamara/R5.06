@@ -1,0 +1,343 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon profil | Wishlist Maker{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feed.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('scripts/profile.js') }}" defer></script>
+{% endblock %}
+
+{% block body %}
+    <div class="profile-page">
+        {% include 'components/_site_header.html.twig' %}
+
+        <main class="profile-content">
+            {% for message in app.flashes('success') %}
+                <p class="profile-notice" role="status">{{ message }}</p>
+            {% endfor %}
+            <section class="profile-intro">
+                <img class="profile-cover" src="{{ asset('images/profile/cover-profile.png') }}" alt="">
+                <div class="profile-summary">
+                    <div class="avatar avatar-large">
+                        <img src="{{ asset(app.user.avatar ?? 'images/profile/avatar.png') }}" alt="Avatar de {{ app.user.userIdentifier }}">
+                    </div>
+                    <div class="profile-copy">
+                        <h1>{{ app.user.userIdentifier|split('@')|first }}</h1>
+                        <p>{{ app.user.userIdentifier }}</p>
+                        {% if app.user.description %}
+                            <p class="profile-description">{{ app.user.description }}</p>
+                        {% endif %}
+                    </div>
+                    <button class="button button-pink profile-edit" type="button" data-profile-modal-open aria-haspopup="dialog" aria-controls="profile-edit-modal">
+                        Modifier le profil
+                    </button>
+                </div>
+            </section>
+
+            <dialog class="profile-modal" id="profile-edit-modal" aria-labelledby="profile-modal-title" data-open-on-load="{{ showProfileModal ? 'true' : 'false' }}">
+                <div class="profile-modal-content">
+                    <div class="profile-modal-header">
+                        <h2 id="profile-modal-title">Modifier le profil</h2>
+                        <button class="profile-modal-close" type="button" data-profile-modal-close>Fermer ×</button>
+                    </div>
+
+                    {{ form_start(profileForm, {
+                        action: path('app_userme', {section: activeSection}),
+                        attr: {class: 'profile-edit-form'}
+                    }) }}
+                        {{ form_errors(profileForm) }}
+                        <div class="profile-avatar-row">
+                            <img
+                                class="profile-modal-avatar"
+                                src="{{ asset(app.user.avatar ?? 'images/profile/avatar.png') }}"
+                                alt="Aperçu de l’image de profil"
+                                data-profile-avatar-preview
+                            >
+                            <div class="profile-avatar-picker">
+                                {{ form_widget(profileForm.avatar, {attr: {class: 'profile-avatar-input'}}) }}
+                                <label class="profile-avatar-change" for="{{ profileForm.avatar.vars.id }}">
+                                    <span aria-hidden="true">+</span>
+                                    Modifier l’image de profil
+                                </label>
+                                {{ form_errors(profileForm.avatar) }}
+                            </div>
+                        </div>
+                        <section class="profile-form-card" aria-labelledby="profile-form-title">
+                            <h3 id="profile-form-title" class="profile-form-heading">
+                                <img src="{{ asset('images/profile/user-outline.svg') }}" alt="">
+                                Informations personnelles
+                            </h3>
+                            <div class="profile-form-fields">
+                                <div class="profile-modal-field">
+                                    {{ form_widget(profileForm.email) }}
+                                    {{ form_errors(profileForm.email) }}
+                                </div>
+                                <div class="profile-modal-field">
+                                    {{ form_widget(profileForm.description) }}
+                                    {{ form_errors(profileForm.description) }}
+                                </div>
+                            </div>
+                            <button class="profile-modal-submit" type="submit">Valider</button>
+                        </section>
+                    {{ form_end(profileForm) }}
+                </div>
+            </dialog>
+
+            <dialog class="profile-modal wishlist-modal" id="wishlist-create-modal" aria-labelledby="wishlist-modal-title" data-open-on-load="{{ showWishlistModal ? 'true' : 'false' }}">
+                <div class="wishlist-modal-content">
+                    <div class="wishlist-modal-header">
+                        <h2 id="wishlist-modal-title">Ajouter une liste</h2>
+                        <button class="wishlist-modal-close" type="button" data-wishlist-modal-close>Fermer ×</button>
+                    </div>
+
+                    {{ form_start(wishlistForm, {
+                        action: path('app_userme', {section: 'wishlists'}),
+                        attr: {class: 'wishlist-create-form'}
+                    }) }}
+                        {{ form_errors(wishlistForm) }}
+                        <div class="wishlist-create-top">
+                            <div class="wishlist-upload-zone" data-wishlist-upload-zone>
+                                {{ form_widget(wishlistForm.image, {attr: {class: 'wishlist-upload-input'}}) }}
+                                <img class="wishlist-upload-icon" src="{{ asset('images/wishlist/upload.svg') }}" alt="" data-wishlist-upload-icon>
+                                <img class="wishlist-upload-preview" src="" alt="Aperçu de l’image de la wishlist" data-wishlist-upload-preview hidden>
+                                <label class="wishlist-upload-prompt" for="{{ wishlistForm.image.vars.id }}">
+                                    Glisser votre image ou parcourir
+                                </label>
+                                <label class="wishlist-upload-browse" for="{{ wishlistForm.image.vars.id }}">
+                                    Parcourir les fichiers
+                                </label>
+                                {{ form_errors(wishlistForm.image) }}
+                            </div>
+
+                            <div class="wishlist-permissions">
+                                <div class="wishlist-permission-group">
+                                    <p class="wishlist-permission-help">Choisir qui peut voir la liste</p>
+                                    <div class="wishlist-dropdown" data-wishlist-dropdown>
+                                        <button class="wishlist-dropdown-trigger wishlist-visibility-trigger" type="button" data-dropdown-toggle aria-expanded="false" aria-controls="wishlist-visibility-menu">
+                                            <span data-dropdown-value>Visibilité *</span>
+                                            <img src="{{ asset('images/wishlist/dropdown-visibility.svg') }}" alt="">
+                                        </button>
+                                        <div class="wishlist-dropdown-menu wishlist-visibility-menu" id="wishlist-visibility-menu" data-dropdown-menu hidden>
+                                            {% for choice in wishlistForm.visibility %}
+                                                <div class="wishlist-dropdown-option">
+                                                    {% set icon = choice.vars.value == 'everyone' ? 'visibility-everyone.svg' : (choice.vars.value == 'private' ? 'visibility-private.svg' : 'visibility-link.svg') %}
+                                                    <img src="{{ asset('images/wishlist/' ~ icon) }}" alt="">
+                                                    {{ form_widget(choice) }}
+                                                    {{ form_label(choice) }}
+                                                </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                    {{ form_errors(wishlistForm.visibility) }}
+                                </div>
+
+                                <div class="wishlist-permission-group">
+                                    <p class="wishlist-permission-help">Choisir qui peut acheter les produits de la liste</p>
+                                    <div class="wishlist-dropdown" data-wishlist-dropdown>
+                                        <button class="wishlist-dropdown-trigger wishlist-buyers-trigger" type="button" data-dropdown-toggle aria-expanded="false" aria-controls="wishlist-buyers-menu">
+                                            <span data-dropdown-value>Personnes autorisées à acheter *</span>
+                                            <img src="{{ asset('images/wishlist/dropdown-buyers.svg') }}" alt="">
+                                        </button>
+                                        <div class="wishlist-dropdown-menu wishlist-buyers-menu" id="wishlist-buyers-menu" data-dropdown-menu hidden>
+                                            {% for choice in wishlistForm.whoCanBuy %}
+                                                {% set icon = choice.vars.value == 'everyone' ? 'buyers-everyone.svg' : (choice.vars.value == 'friends' ? 'buyers-friends.svg' : 'buyers-link.svg') %}
+                                                <div class="wishlist-dropdown-option wishlist-buyer-option" data-buyer-option>
+                                                    <img class="wishlist-option-icon" src="{{ asset('images/wishlist/' ~ icon) }}" alt="">
+                                                    {{ form_widget(choice) }}
+                                                    {{ form_label(choice) }}
+                                                    <img class="wishlist-option-check" src="{{ asset('images/wishlist/buyers-check.svg') }}" alt="" {% if not choice.vars.checked %}hidden{% endif %}>
+                                                </div>
+                                            {% endfor %}
+                                            <button class="wishlist-dropdown-confirm" type="button" data-dropdown-confirm>Valider</button>
+                                        </div>
+                                    </div>
+                                    {{ form_errors(wishlistForm.whoCanBuy) }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <section class="wishlist-form-card">
+                            <div class="wishlist-form-fields">
+                                <div class="wishlist-modal-field">
+                                    {{ form_widget(wishlistForm.name) }}
+                                    {{ form_errors(wishlistForm.name) }}
+                                </div>
+                                <div class="wishlist-modal-field wishlist-tags-field">
+                                    <div class="wishlist-tag-list" data-tag-list data-index="{{ wishlistForm.tags|length }}" data-prototype="{{ form_widget(wishlistForm.tags.vars.prototype)|e('html_attr') }}">
+                                        {% for tag in wishlistForm.tags %}
+                                            <div class="wishlist-tag-input">
+                                                {{ form_widget(tag, {attr: {class: 'wishlist-tag-control'}}) }}
+                                                <button class="wishlist-tag-remove" type="button" data-tag-remove aria-label="Retirer ce tag">×</button>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                    <button class="wishlist-tag-add" type="button" data-tag-add>ajouter un tag +</button>
+                                    {{ form_errors(wishlistForm.tags) }}
+                                </div>
+                                <div class="wishlist-modal-field">
+                                    {{ form_widget(wishlistForm.description) }}
+                                    {{ form_errors(wishlistForm.description) }}
+                                </div>
+                            </div>
+                            <button class="wishlist-create-submit" type="submit">Créer</button>
+                        </section>
+                    {{ form_end(wishlistForm) }}
+                </div>
+            </dialog>
+
+            {% set isFavorites = activeSection == 'favorites' %}
+            {% set isSubscriptions = activeSection == 'subscriptions' %}
+            {% set activeWishlists = isFavorites ? favorites : wishlists %}
+            {% set displayedWishlists = isFavorites ? activeWishlists : activeWishlists|slice(0, 2) %}
+            {% set activeWishlistCount = isFavorites ? activeWishlists|length : wishlistCount %}
+            {% set showAllWishlistsCard = isFavorites ? activeWishlistCount >= 3 : wishlistCount >= 3 %}
+            {% set sectionId = activeSection %}
+            {% set sectionTitle = isFavorites ? 'Mes favoris' : (isSubscriptions ? 'Mes abonnements' : 'Mes wishlists') %}
+
+            <nav class="profile-tabs" aria-label="Navigation du profil">
+                <a class="tab {{ activeSection == 'wishlists' ? 'active' : '' }}" href="{{ path('app_userme', {section: 'wishlists'}) }}" {% if activeSection == 'wishlists' %}aria-current="page"{% endif %}>
+                    <img src="{{ asset('images/profile/present.svg') }}" alt="">
+                    Mes wishlists
+                </a>
+                <a class="tab {{ isFavorites ? 'active' : '' }}" href="{{ path('app_userme', {section: 'favorites'}) }}" {% if isFavorites %}aria-current="page"{% endif %}>
+                    <img src="{{ asset('images/profile/like.svg') }}" alt="">
+                    Favoris
+                </a>
+                <a class="tab {{ isSubscriptions ? 'active' : '' }}" href="{{ path('app_userme', {section: 'subscriptions'}) }}" {% if isSubscriptions %}aria-current="page"{% endif %}>
+                    <img src="{{ asset('images/profile/follow.svg') }}" alt="">
+                    Abonnements
+                </a>
+            </nav>
+
+            <section class="wishlist-section" id="{{ sectionId }}">
+                <div class="section-heading">
+                    <h2>{{ sectionTitle }} <span>{{ '%02d'|format(isSubscriptions ? subscriptions|length : activeWishlistCount) }}</span></h2>
+                    {% if activeSection == 'wishlists' %}
+                        <button class="wishlist-add-button" type="button" data-wishlist-modal-open aria-haspopup="dialog" aria-controls="wishlist-create-modal">
+                            <span aria-hidden="true">+</span> Ajouter une liste
+                        </button>
+                    {% elseif isFavorites %}
+                        <a href="#{{ sectionId }}">Toutes les listes&nbsp; ↗</a>
+                    {% endif %}
+                </div>
+                {% if isSubscriptions %}
+                    <div class="wishlist-grid subscription-grid">
+                        {% for followedUser in subscriptions %}
+                            <article class="subscription-card">
+                                <div class="subscription-avatar">
+                                    <img src="{{ asset(followedUser.avatar ?? 'images/profile/avatar.png') }}" alt="">
+                                </div>
+                                <div class="subscription-copy">
+                                    <h3>{{ followedUser.userIdentifier|split('@')|first }}</h3>
+                                    <p>{{ followedUser.userIdentifier }}</p>
+                                </div>
+                                <form action="{{ path('app_user_unfollow', {id: followedUser.id, section: 'subscriptions'}) }}" method="post">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('unfollow_' ~ followedUser.id) }}">
+                                    <button class="button button-pink subscription-remove" type="submit">
+                                        Se désabonner
+                                    </button>
+                                </form>
+                            </article>
+                        {% else %}
+                            <article class="subscription-card subscription-empty">
+                                <div class="subscription-avatar">
+                                    <img src="{{ asset(followedUser.avatar ?? 'images/profile/avatar.png') }}" alt="">
+                                </div>
+                                <div class="subscription-copy">
+                                    <h3>Aucun abonnement</h3>
+                                    <p>Les profils que vous suivez apparaîtront ici.</p>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="wishlist-grid">
+                        {% for wishlist in displayedWishlists %}
+                            <article class="wishlist-card">
+                                <a class="wishlist-card-link" href="{{ path('app_wishlist_show', {id: wishlist.id}) }}" aria-label="Voir la wishlist {{ wishlist.name }}">
+                                    <div class="wishlist-cover {{ not isFavorites and loop.index == 2 ? 'wishlist-cover-pastel' : '' }}">
+                                        {% if wishlist.image %}
+                                            <img src="{{ asset('uploads/' ~ wishlist.image.file) }}" alt="Image de {{ wishlist.name }}">
+                                        {% elseif not isFavorites and loop.index == 2 %}
+                                            <img class="wishlist-present" src="{{ asset('images/profile/present.svg') }}" alt="">
+                                        {% else %}
+                                            <img src="{{ asset('images/profile/cover-wishlist.png') }}" alt="">
+                                        {% endif %}
+                                    </div>
+                                    <div class="wishlist-body">
+                                        <h3>{{ wishlist.name }}</h3>
+                                        {% if wishlist.tags %}
+                                            <p class="tags">{% for tag in wishlist.tags %}#{{ tag }} {% endfor %}</p>
+                                        {% endif %}
+                                        {% if wishlist.description %}
+                                            <p class="description">{{ wishlist.description }}</p>
+                                        {% endif %}
+                                        <div class="card-link">Découvrir la wishlist <span>↗</span></div>
+                                    </div>
+                                </a>
+                                {% set isFavorite = wishlist.id in favoriteWishlistIds %}
+                                <form class="favorite-form" action="{{ path('app_wishlist_toggle_favorite', {id: wishlist.id, section: activeSection}) }}" method="post">
+                                    <input type="hidden" name="action" value="{{ isFavorite ? 'remove' : 'save' }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('toggle_favorite_' ~ wishlist.id) }}">
+                                    <button
+                                        class="favorite {{ isFavorite ? 'favorite-saved' : '' }}"
+                                        type="submit"
+                                        aria-label="{{ isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris' }}"
+                                        aria-pressed="{{ isFavorite ? 'true' : 'false' }}"
+                                    >
+                                        <img
+                                            src="{{ asset(isFavorite ? 'images/profile/like-filled.svg' : 'images/profile/like.svg') }}"
+                                            alt=""
+                                        >
+                                    </button>
+                                </form>
+                            </article>
+                        {% else %}
+                            <article class="wishlist-card wishlist-empty">
+                                <div class="wishlist-cover wishlist-cover-pastel">
+                                    <img class="wishlist-present" src="{{ asset('images/profile/present.svg') }}" alt="">
+                                </div>
+                                <div class="wishlist-body">
+                                    {% if isFavorites %}
+                                        <h3>Aucun favori</h3>
+                                        <p class="description">Les wishlists que vous enregistrez apparaîtront ici.</p>
+                                        <a class="card-link" href="{{ path('app_userme', {section: 'wishlists'}) }}">Découvrir mes wishlists <span>↗</span></a>
+                                    {% else %}
+                                        <h3>Aucune wishlist</h3>
+                                        <p class="description">Créez votre première liste pour commencer à partager vos envies.</p>
+                                        <a class="card-link" href="{{ path('app_wishlist_new') }}">Créer une wishlist <span>↗</span></a>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% endfor %}
+
+                        {% if showAllWishlistsCard %}
+                            <article class="all-wishlists">
+                                <img src="{{ asset('images/profile/cover-all.png') }}" alt="">
+                                <div class="all-wishlists-overlay"></div>
+                                <h3>Toutes tes envies,<br>un même endroit.</h3>
+                                <a
+                                    class="button button-pink"
+                                    href="{{ isFavorites ? '#' ~ sectionId : path('app_user_my_wishlists') }}"
+                                    aria-label="{{ isFavorites ? 'Voir tous mes favoris' : 'Voir toutes mes wishlists' }}"
+                                >
+                                    tout voir →
+                                </a>
+                            </article>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </section>
+        </main>
+
+        <footer class="profile-footer">
+            <strong>Wishlist Maker</strong>
+            <span>Les petites attentions commencent par une envie.</span>
+            <span>Un espace pour rêver, une liste pour partager.</span>
+        </footer>
+    </div>
+{% endblock %}

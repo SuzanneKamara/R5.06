@@ -58,6 +58,10 @@ ENV APP_ENV=dev
 ENV XDEBUG_MODE=off
 ENV FRANKENPHP_WORKER_CONFIG=watch
 
+# Keep dependencies in the container instead of the slow Windows bind mount.
+COPY --link composer.* symfony.* ./
+RUN composer install --no-cache --prefer-dist --no-progress --no-interaction --no-scripts
+
 # dev dependencies
 RUN <<-EOF
 	mv "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini"

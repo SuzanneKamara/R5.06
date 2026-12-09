@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Recherche | Wishlist Maker{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/profile.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feed.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="profile-page">
+        {% include 'components/_site_header.html.twig' %}
+
+        <main class="feed-content">
+            <div class="feed-heading">
+                <h1>
+                    {% if query %}
+                        Résultats pour « {{ query }} »
+                    {% else %}
+                        Résultats de recherche
+                    {% endif %}
+                </h1>
+            </div>
+
+            <section class="feed-grid" aria-label="Résultats de recherche">
+                {% for wishlist in wishlists %}
+                    {% include 'components/_wishlist_card.html.twig' with {
+                        wishlist: wishlist,
+                        favoriteWishlistIds: favoriteWishlistIds,
+                        followedWishlistIds: [],
+                        returnSection: 'search',
+                        query: query,
+                        page: page,
+                        index: loop.index0
+                    } only %}
+                {% else %}
+                    <div class="feed-empty">
+                        <h2>Aucun résultat</h2>
+                        <p>Essayez un autre nom d’utilisateur ou de wishlist.</p>
+                    </div>
+                {% endfor %}
+            </section>
+
+            {% if hasPreviousPage or hasNextPage %}
+                <nav class="feed-pagination" aria-label="Pagination des résultats">
+                    {% if hasPreviousPage %}
+                        <a href="{{ path('app_search', {q: query, page: page - 1}) }}">← Précédent</a>
+                    {% endif %}
+                    <span>Page {{ page }}</span>
+                    {% if hasNextPage %}
+                        <a href="{{ path('app_search', {q: query, page: page + 1}) }}">Suivant →</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </main>
+
+        <footer class="profile-footer feed-footer">
+            <strong>Wishlist Maker</strong>
+            <span>Les petites attentions commencent par une envie.</span>
+            <span>Un espace pour rêver, une liste pour partager.</span>
+        </footer>
+    </div>
+{% endblock %}

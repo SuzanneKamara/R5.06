@@ -17,6 +17,16 @@ against a local or a remote model, with an optional network sandbox.
 4. Open `https://localhost` in your favorite web browser and [accept the auto-generated TLS certificate](https://stackoverflow.com/a/15076602/1352334)
 5. Run `docker compose down --remove-orphans` to stop the Docker containers.
 
+## Données de démonstration
+
+Dans l’environnement local de développement, lancez la commande suivante pour créer les comptes, listes, produits et relations de démonstration :
+
+```console
+docker compose exec -e APP_DEBUG=0 -T php php bin/console app:seed-demo-data
+```
+
+La commande est limitée à `dev` et peut être relancée sans dupliquer les données qu’elle a déjà créées. Elle ajoute 100 comptes de démonstration (`prenom.nom@email.com`, mot de passe `prenom.nom123#`), quatre listes par compte et deux produits par liste, en plus des quelques données d’exemple historiques.
+
 ## Features
 
 - Production, development and CI ready
